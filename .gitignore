@@ -1,0 +1,5 @@
+test/test_device
+/build/
+/picocalc-keyboard-stock*.bin
+*.o
+.DS_Store
