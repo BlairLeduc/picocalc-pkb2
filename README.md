@@ -2,15 +2,17 @@
 
 Replacement firmware for the PicoCalc southbridge, the STM32F103R8T6 that owns the key matrix, both backlights, the battery gauge and the power rail. The I²C address stays `0x1F` and cooked input remains the default for existing programs. A host can read the full physical bitmap without changing modes.
 
-This image has not been flashed. The chip also switches the machine off, so dump the firmware that is on the board before replacing it, and keep a way to put that dump back.
+The v1.0.0 firmware was tested on PicoCalc with both the Plus 2 W and the Plus 2. The release includes the STM32 binary and its SHA-256 checksum. [GitHub releases](https://github.com/BlairLeduc/picocalc-pkb2/releases)
+
+The STM32 also controls power to the PicoCalc. Before flashing, [save and verify a recovery image](#capture-the-stock-baseline-and-save-a-recovery-image) of the installed firmware.
 
 ## What changes for a host
 
-Cooked keys are still the power-on behaviour, and the stock map is unchanged: Shift+1 is `!`, Shift+Up is Page Up, letters follow Shift and Caps Lock, Alt+`,` / `.` / Space / `B` still drive the backlights and the battery lamp.
+Cooked keys are still the power-on behaviour. Shift+1 produces `!`, Shift+Up produces Page Up, and letters follow Shift and Caps Lock. Alt+`,` and Alt+`.` adjust the display backlight, Alt+Space steps the keyboard backlight, and Alt+B flashes the battery status light.
 
 The stock firmware had a Shift alternate of zero for Left, Right, Space and Backspace, and a zero alternate meant no event at all, including the release. Those four chords now report the base key. Shift+Up and Shift+Down stay Page Up and Page Down until a host asks for raw keys. A held key keeps its press code through repeats and release, even when Shift or Alt changes.
 
-Raw keys are register `0x02`. Write `0x40` (`CFG_REPORT_MODS` only). Keycodes are then the unshifted cell: letters stay `A`–`Z`, Shift+Up stays Up, and each modifier is its own event (`0xA1` Alt, `0xA2` / `0xA3` Shift, `0xA5` Ctrl). Alt no longer eats comma, dot, space or `B`. The host applies Shift, Ctrl and Caps Lock.
+To enable raw key events, write `0x40` (`CFG_REPORT_MODS` only) to configuration register `0x02` by sending `[0x82, 0x40]`. Read the events from FIFO register `0x09` or `0x11`. In raw mode, letters stay `A`–`Z`, Shift+Up stays Up, and modifiers have their own events (`0xA1` Alt, `0xA2` left Shift, `0xA3` right Shift, `0xA5` Ctrl). Alt+comma, Alt+period, Alt+Space and Alt+B are passed to the host as key events. The host applies Shift, Ctrl and Caps Lock.
 
 Detect this firmware before writing that byte. Register `0x12` returns the four bytes `PKB2`. The stock image does not, and its version register answers `[0x00, …]`. This image keeps that first version byte at `0x00`, so a reader that only looks at it still sees 0.0. The second version byte is `0x20`.
 
@@ -73,4 +75,4 @@ cmp picocalc-keyboard-stock.bin picocalc-keyboard-stock-check.bin
 
 Use the port that appears in bootloader mode, keep the verified dump, then put DIP 1 off. The restore command in bootloader mode is `stm32flash -w picocalc-keyboard-stock.bin -v -S 0x08000000 /dev/tty.usbserial-XXXX`. See the [ClockworkPi backup and restore instructions](https://github.com/clockworkpi/PicoCalc/wiki/Setting-Up-Arduino-Development-for-PicoCalc-keyboard#extracting-firmware).
 
-After flashing, the first checks are normal boot and typing, both backlights, the power button, and the diagnostic's matrix and framing checks. Use 10 kHz for this comparison. The replacement has yet to be tested on hardware.
+After flashing, check normal boot and typing, both backlights, the power button, and the diagnostic's matrix and framing checks. Use 10 kHz for this comparison.
